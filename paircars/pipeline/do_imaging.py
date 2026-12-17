@@ -24,7 +24,6 @@ from paircars.utils.imaging import (
     calc_multiscale_scales,
     get_multiscale_bias,
     get_fft_size,
-    calc_uvtaper,
     calc_maxuv,
 )
 from paircars.utils.logger_utils import (
@@ -71,6 +70,7 @@ def perform_imaging(
     threshold=1.0,
     use_multiscale=True,
     mask_radius=40,
+    uvtaper_lambda=-1,
     savemodel=True,
     saveres=True,
     cutout_rsun=10.0,
@@ -117,6 +117,9 @@ def perform_imaging(
         Use multiscale or not
     mask_radius : float, optional
         Mask radius in arcminute
+	uvtaper_lambda : float, optional
+		UVtaper at the uv-lambda using tukey. 
+		Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda.
     savemodel : bool, optional
         Save model images or not
     saveres : bool, optional
@@ -148,7 +151,7 @@ def perform_imaging(
     )
     sub_observer = None
     if os.path.exists(f"{workdir}/.jobname_password.npy") and logfile is not None:
-        time.sleep(5)
+        time.sleep(0.5)
         jobname, password = np.load(
             f"{workdir}/.jobname_password.npy", allow_pickle=True
         )
@@ -236,7 +239,7 @@ def perform_imaging(
             img_logger.critical(
                 f"Please provide valid channel range between 0 and {len(freqs)}.\n"
             )
-            time.sleep(5)
+            time.sleep(0.5)
             if sub_observer is not None:
                 clean_shutdown(sub_observer)
             return 1, []
@@ -258,7 +261,7 @@ def perform_imaging(
             img_logger.critical(
                 f"Please provide valid time range between {mjdsec_to_timestamp(times[0])} and {mjdsec_to_timestamp(times[-1])}.\n"
             )
-            time.sleep(5)
+            time.sleep(0.5)
             if sub_observer is not None:
                 clean_shutdown(sub_observer)
             return 1, []
@@ -273,10 +276,8 @@ def perform_imaging(
             weight += " " + str(robust)
         if threshold <= 1:
             threshold = 1.1
-        uvtaper = calc_uvtaper(msname)
         _, maxuv_l = calc_maxuv(msname)
-        maxuv_l = round(maxuv_l, 1)
-        taper = round(max(0, maxuv_l - uvtaper), 1)
+        maxuv_l = round(maxuv_l, 2)
 
         wsclean_args = [
             "-quiet",
@@ -298,7 +299,8 @@ def perform_imaging(
             f"-auto-threshold 1 -auto-mask {threshold}",
             "-no-update-model-required",
         ]
-        if taper > 0:
+        if uvtaper_lambda > 0 and uvtaper_lambda<maxuv_l:
+        	taper = round(maxuv_l-uvtaper_lambda,2)
             wsclean_args.append(f"-taper-tukey {taper}")
         if datacolumn != "CORRECTED_DATA" and datacolumn != "corrected":
             wsclean_args.append(f"-data-column {datacolumn}")
@@ -574,7 +576,7 @@ def perform_imaging(
                 img_logger.error(
                     "No image is made.\n",
                 )
-                time.sleep(5)
+                time.sleep(0.5)
                 if sub_observer is not None:
                     clean_shutdown(sub_observer)
                 return 1, final_list_dic
@@ -582,7 +584,7 @@ def perform_imaging(
                 img_logger.info(
                     "Imaging is successfully done.\n",
                 )
-                time.sleep(5)
+                time.sleep(0.5)
                 if sub_observer is not None:
                     clean_shutdown(sub_observer)
                 return 0, final_list_dic
@@ -590,7 +592,7 @@ def perform_imaging(
             img_logger.critical(
                 "No image is made.\n",
             )
-            time.sleep(5)
+            time.sleep(0.5)
             if sub_observer is not None:
                 clean_shutdown(sub_observer)
             return 1, {}
@@ -598,12 +600,12 @@ def perform_imaging(
         img_logger.exception(
             f"Exception occured in imaging: {os.path.basename(msname)}", exc_info=True
         )
-        time.sleep(5)
+        time.sleep(0.5)
         if sub_observer is not None:
             clean_shutdown(sub_observer)
         return 1, {}
     finally:
-        time.sleep(5)
+        time.sleep(0.5)
         drop_cache(msname)
 
 
@@ -623,6 +625,7 @@ def run_all_imaging(
     pol="I",
     threshold=1.0,
     use_multiscale=True,
+    uvtaper_lambda=-1,
     imaging_params={},  # TODO
     savemodel=False,
     saveres=False,
@@ -666,6 +669,9 @@ def run_all_imaging(
         CLEAN threshold
     use_multiscale : bool, optional
         Use multiscale or not
+    uvtaper_lambda : float, optional
+		UVtaper at the uv-lambda using tukey. 
+		Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda.
     savemodel : bool, optional
         Save model images or not
     saveres : bool, optional
@@ -781,6 +787,7 @@ def run_all_imaging(
                     minuv_l=minuv_l,
                     threshold=threshold,
                     use_multiscale=use_multiscale,
+                    uvtaper_lambda=uvtaper_lambda,
                     savemodel=savemodel,
                     saveres=saveres,
                     cutout_rsun=cutout_rsun,
@@ -844,6 +851,7 @@ def main(
     threshold=1.0,
     cutout_rsun=10.0,
     use_multiscale=True,
+    uvtaper_lambda=-1,
     savemodel=True,
     saveres=True,
     start_remote_log=False,
@@ -889,6 +897,9 @@ def main(
         Radius in solar radii to cut out around solar center. Default is 10.0.
     use_multiscale : bool, optional
         If True, enables multiscale CLEAN deconvolution. Default is True.
+    uvtaper_lambda : float, optional
+		UVtaper at the uv-lambda using tukey. 
+		Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda.
     savemodel : bool, optional
         If True, saves the CLEAN model images. Default is True.
     saveres : bool, optional
@@ -971,7 +982,7 @@ def main(
         and os.path.exists(f"{workdir}/.jobname_password.npy")
         and logfile is not None
     ):
-        time.sleep(5)
+        time.sleep(0.5)
         jobname, password = np.load(
             f"{workdir}/.jobname_password.npy", allow_pickle=True
         )
@@ -1039,6 +1050,7 @@ def main(
             minuv_l=minuv_l,
             threshold=threshold,
             use_multiscale=use_multiscale,
+            uvtaper_lambda=uvtaper_lambda,
             pol=pol,
             cutout_rsun=cutout_rsun,
             savemodel=savemodel,
@@ -1051,7 +1063,7 @@ def main(
         logger.exception("Exception occured in imaging.", exc_info=True)
         msg = 1
     finally:
-        time.sleep(5)
+        time.sleep(0.5)
         if observer is not None:
             clean_shutdown(observer)
         for ms in mslist:
@@ -1173,6 +1185,12 @@ def cli():
         help="Do not use multiscale CLEAN",
     )
     adv_args.add_argument(
+        "--uvtaper_lambda",
+        type=float,
+        default=-1,
+        help="UVtaper at the uv-lambda using tukey. Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda.",
+    )
+    adv_args.add_argument(
         "--no_savemodel",
         action="store_false",
         dest="savemodel",
@@ -1230,6 +1248,7 @@ def cli():
         threshold=args.threshold,
         cutout_rsun=args.cutout_rsun,
         use_multiscale=args.use_multiscale,
+        uvtaper_lambda=args.uvtaper_lambda,
         savemodel=args.savemodel,
         saveres=args.saveres,
         cpu_frac=float(args.cpu_frac),

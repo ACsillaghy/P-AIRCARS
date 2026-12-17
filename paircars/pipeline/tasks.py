@@ -1385,6 +1385,7 @@ def run_imaging_jobs(
     threshold=1.0,
     use_multiscale=True,
     cutout_rsun=10.0,
+    uvtaper_lambda=-1,
     savemodel=False,
     saveres=False,
     jobid=0,
@@ -1431,6 +1432,8 @@ def run_imaging_jobs(
         Use multiscale or not
     cutout_rsun : float, optional
         Cutout central region in solar radii
+	uvtaper_lambda : float, optional
+		UVtaper at the uv-lambda using tukey.
     savemodel : bool, optional
         Save model images or not
     saveres : bool, optional
@@ -1498,6 +1501,7 @@ def run_imaging_jobs(
                 threshold=float(threshold),
                 use_multiscale=use_multiscale,
                 cutout_rsun=float(cutout_rsun),
+                uvtaper_lambda=float(uvtaper_lambda),
                 savemodel=savemodel,
                 saveres=saveres,
                 start_remote_log=remote_log,

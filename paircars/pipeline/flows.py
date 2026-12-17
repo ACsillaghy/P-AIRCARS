@@ -1881,6 +1881,7 @@ def imaging_subflow(
     clean_threshold,
     use_multiscale,
     cutout_rsun,
+    uvtaper_lambda,
     # Image compression
     compress_image,
     keep_original,
@@ -1985,6 +1986,7 @@ def imaging_subflow(
                     timeres=image_timeres,
                     threshold=float(clean_threshold),
                     cutout_rsun=float(cutout_rsun),
+                    uvtaper_lambda=float(uvtaper_lambda),
                     use_multiscale=use_multiscale,
                     savemodel=keep_backup,
                     saveres=keep_backup,

@@ -120,7 +120,7 @@ def calc_minuv(msname, chan_number=-1):
     return round(float(minuv), 2), round(float(minuv / wavelength), 2)
 
 
-def calc_uvtaper(msname):
+def calc_uvtaper(msname, bin_size=-1):
     """
     Calculate UV-taper
 
@@ -128,6 +128,8 @@ def calc_uvtaper(msname):
     ----------
     msname : str
         Measurement set
+	bin_size : int, optional
+		Bin size in uv-distance in meter
 
     Returns
     -------
@@ -144,16 +146,20 @@ def calc_uvtaper(msname):
     max_freq = np.nanmax(freqs)
     wavelength = (3 * 10**8) / max_freq
     msmd.close()
-    sun_dia = np.deg2rad(calc_sun_dia(max_freq / 10**6) / 60.0)
-    bin_size_lambda = 1.22 / sun_dia
-    bin_size = bin_size_lambda * wavelength
+    if bin_size<=0:
+		sun_dia = np.deg2rad(calc_sun_dia(max_freq / 10**6) / 60.0)
+		bin_size_lambda = 1.22 / sun_dia
+		bin_size = bin_size_lambda * wavelength
     r = np.sqrt(u**2 + v**2)
     n_bins = int(max(r) / bin_size)
     r_bins = np.linspace(r.min(), r.max(), n_bins)
     counts, edges = np.histogram(r, bins=r_bins)
-    max_counts = np.nanmax(counts)
-    pos = np.where(counts < 0.01 * max_counts)[0][0]
-    uvtaper = edges[pos] / wavelength
+    if len(counts)>1:
+		max_counts = np.nanmax(counts)
+		pos = np.where(counts < 0.01 * max_counts)[0][0]
+		uvtaper = edges[pos] / wavelength
+	else:
+		_, uvtaper = calc_maxuv(msname)
     return round(uvtaper, 0)
 
 

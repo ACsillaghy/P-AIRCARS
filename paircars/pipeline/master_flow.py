@@ -133,6 +133,7 @@ def master_control(
     clean_threshold=1.0,
     use_multiscale=True,
     cutout_rsun=10.0,
+    uvtaper_lambda=-1,
     make_overlay=False,
     make_TB=False,
     save_hpc=True,
@@ -235,6 +236,9 @@ def master_control(
         Use multiscale scales or not
     cutout_rsun : float, optional
         Cutout image size from center in solar radii (default : 10.0 solar radii)
+    uvtaper_lambda : float, optional
+    	UVtaper at the uv-lambda using tukey. 
+		Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda.
     make_overlay : bool, optional
         Make EUV MWA overlay for all images or not (default : per coarse channel images will be overlaid at 60s intervals)
     make_TB : bool, optional
@@ -1332,6 +1336,7 @@ def master_control(
                 clean_threshold=clean_threshold,
                 use_multiscale=use_multiscale,
                 cutout_rsun=cutout_rsun,
+                uvtaper_lambda=uvtaper_lambda,
                 compress_image=compress_image,
                 keep_original=keep_original,
                 cpu_frac=cpu_frac,
@@ -1758,6 +1763,12 @@ def cli():
         type=float,
         default=10.0,
         help="Field of view cutout radius in solar radii",
+    )
+    advanced_image.add_argument(
+        "--uvtaper_lambda",
+        type=float,
+        default=-1,
+        help="UVtaper at the uv-lambda using tukey.  Note: Tapering to will start from uvtaper_lambda and smmoths down to maxuv lambda",
     )
     advanced_image.add_argument(
         "--do_overlay",
@@ -2190,6 +2201,7 @@ def cli():
             clean_threshold=args.clean_threshold,
             use_multiscale=args.use_multiscale,
             cutout_rsun=args.cutout_rsun,
+            uvtaper_lambda=args.uvtaper_lambda,
             make_overlay=args.make_overlay,
             make_TB=args.make_TB,
             save_hpc=args.save_hpc,
